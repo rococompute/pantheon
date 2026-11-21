@@ -115,6 +115,35 @@ class TestStatusViews(unittest.TestCase):
                 title = self.run_functions(f'market_title "{path}" available')
                 self.assertEqual(title.stdout, f"{label} (Done)")
 
+    def age(self, seconds):
+        for agent in ("claude-1", "codex-1"):
+            path = self.net / agent / "status.txt"
+            if path.exists():
+                old = path.stat().st_mtime - seconds
+                os.utime(path, (old, old))
+
+    def test_a_finished_market_says_done_after_its_nodes_stop(self):
+        # A finished market's nodes stop writing status, so the view goes stale.
+        for agent in ("claude-1", "codex-1"):
+            self.status(agent, 5, finished=True)
+        fresh = self.run_functions("market_title")  # observed while the nodes ran
+        self.assertEqual(fresh.stdout, "Done")
+        self.age(600)
+        title = self.run_functions("market_title")
+        self.assertEqual(title.returncode, 0, title.stderr)
+        self.assertEqual(title.stdout, "Done")
+        rendered = self.run_functions("render_plan")
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+        self.assertIn("## Done", (self.state / "plan.md").read_text())
+
+    def test_a_stale_unfinished_market_still_says_stale(self):
+        for agent in ("claude-1", "codex-1"):
+            self.status(agent, 5)
+        self.age(600)
+        title = self.run_functions("market_title")
+        self.assertEqual(title.returncode, 0, title.stderr)
+        self.assertEqual(title.stdout, "Market (status stale)")
+
     def test_conflicting_or_behind_views_cannot_finish_or_roll_back_the_view(self):
         self.status("claude-1", 4)
         self.assertEqual(self.run_functions("render_plan").returncode, 0)
