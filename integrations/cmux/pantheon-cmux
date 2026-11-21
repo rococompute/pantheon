@@ -607,7 +607,7 @@ render_plan() {
   sf=$f; [ -f "$sf" ] || sf=/dev/null
   {
     head=$(market_title "$sf" "$state_")
-    if [ "$state_" != available ]; then
+    if [ "$state_" != available ] && [ "${SHOW_STATUS_OBSERVATION:-1}" != 0 ]; then
       printf '_Status observation: %s; last accepted committed height %s._\n\n' "$state_" "$observed_"
     fi
     g=$(cat "$ST/goal" 2>/dev/null || true)
@@ -896,6 +896,7 @@ cmd_down() {
 cmd_render_plan() {
   MUX_STATE=.agora-view
   VISIBLE_GOAL_CHECKLIST=1
+  SHOW_STATUS_OBSERVATION=0
   net_arg "${1:-}" render-plan
   shift
   goal_="" output_="" plain_=0

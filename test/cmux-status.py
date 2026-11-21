@@ -169,6 +169,16 @@ class TestStatusViews(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return output.read_text()
 
+    def test_headless_plan_omits_status_observation_banner(self):
+        for agent in ("claude-1", "codex-1"):
+            self.status(agent, 781)
+        self.age(600)
+        text = self.render_headless("Build a calculator.\n\n1. Add subtraction.\n")
+        self.assertTrue(text.startswith("## Market (status stale)\n"))
+        self.assertIn("🫘 Add subtraction.", text)
+        self.assertNotIn("Status observation:", text)
+        self.assertNotIn("last accepted committed height", text)
+
     def test_headless_checklist_stays_above_details_with_each_status(self):
         items = ["Add subtraction.", "Add multiplication.", "Add division.", "Add exponentiation."]
         for agent in ("claude-1", "codex-1"):
