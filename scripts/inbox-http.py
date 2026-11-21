@@ -71,12 +71,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write('%s %s\n' % (time.strftime('%H:%M:%S'), fmt % args))
 
-    def send(self, code, obj, headers=None):
+    def send(self, code, obj, headers=None, ctype=None):
         body = (json.dumps(obj, indent=1) + '\n').encode() if not isinstance(obj, (bytes, str)) else \
             (obj.encode() if isinstance(obj, str) else obj)
         self.send_response(code)
-        ctype = 'application/json' if not isinstance(obj, (bytes, str)) else \
-            ('text/markdown; charset=utf-8' if isinstance(obj, str) else 'application/gzip')
+        ctype = ctype or ('application/json' if not isinstance(obj, (bytes, str)) else
+                          ('text/markdown; charset=utf-8' if isinstance(obj, str) else 'application/gzip'))
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
         for k, v in (headers or {}).items():
@@ -185,9 +185,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if m:
             r = self.request_dir(inbox, m.group(1))
             return r and self.send(200, self.describe(r, m.group(1)))
-        m = re.match(r'^/v1/checkout/([^/]+)\.tar\.gz$', path)
+        # .tar.gz, or a plain .tar for agents that have tar but no gzip (a
+        # kykeon unikernel's pantheon-inbox)
+        m = re.match(r'^/v1/checkout/([^/]+?)\.tar(\.gz)?$', path)
         if m:
-            rid = m.group(1)
+            rid, gz = m.group(1), bool(m.group(2))
             r = self.request_dir(inbox, rid)
             if not r:
                 return
@@ -197,13 +199,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             files = subprocess.run(['git', '-C', wt, 'ls-files', '-z'], capture_output=True).stdout.decode().split('\0')
             commit = subprocess.run(['git', '-C', wt, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
             buf = io.BytesIO()
-            with tarfile.open(fileobj=buf, mode='w:gz') as tar:
+            with tarfile.open(fileobj=buf, mode='w:gz' if gz else 'w') as tar:
                 for f in filter(None, files):
                     p = os.path.join(wt, f)
                     if os.path.lexists(p):
                         tar.add(p, arcname='checkout/' + f, recursive=False)
+            ext = '.tar.gz' if gz else '.tar'
             return self.send(200, buf.getvalue(), {'X-Pantheon-Commit': commit,
-                                                   'Content-Disposition': 'attachment; filename="%s.tar.gz"' % rid})
+                                                   'Content-Disposition': 'attachment; filename="%s%s"' % (rid, ext)},
+                             ctype='application/gzip' if gz else 'application/x-tar')
         self.fail(404, 'no such endpoint: %s' % path, 'GET /v1/instructions')
 
     def do_POST(self):

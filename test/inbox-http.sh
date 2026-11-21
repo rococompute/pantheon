@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."
 BIN=$PWD/main.exe
 [ -x "$BIN" ] || { echo "no main.exe: run soma build main.soma"; exit 1; }
-T=$(mktemp -d); trap 'kill $srv 2>/dev/null; rm -rf "$T"' EXIT
+node=""; T=$(mktemp -d); trap 'kill $srv $node 2>/dev/null; rm -rf "$T"' EXIT
 fail() { echo "FAIL inbox-http: $*"; exit 1; }
 mkdir -p "$T/inbox" "$T/other"
 port=$((28200 + RANDOM % 500))
@@ -72,6 +72,10 @@ echo "$w" | jq -r .prompt | grep -q "/v1/done/$id" || fail "the patch prompt doe
 api -o "$T/co.tgz" "$U/v1/checkout/$id.tar.gz"; mkdir "$T/agent"; tar -xzf "$T/co.tgz" -C "$T/agent"
 [ "$(cat "$T/agent/checkout/d/b.txt")" = x ] || fail "the checkout is wrong"
 [ ! -e "$T/agent/checkout/.git" ] || fail "the checkout carried the node's .git"
+# the same checkout as a plain tar, for agents with tar but no gzip (kykeon)
+[ "$(api -o "$T/co.tar" -w '%{content_type}' "$U/v1/checkout/$id.tar")" = application/x-tar ] || fail "the .tar checkout isn't a tar"
+[ "$(head -c 2 "$T/co.tar" | od -An -tx1 | tr -d ' ')" != 1f8b ] || fail "the .tar checkout is gzipped"
+[ "$(tar -tf "$T/co.tar" | sort)" = "$(tar -tzf "$T/co.tgz" | sort)" ] || fail "the .tar and .tar.gz checkouts differ"
 ( cd "$T/agent/checkout" && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm head \
   && printf 'two\n' > a.txt && printf 'new\n' > c.txt && git add -A && git diff --cached > ../change.diff )
 bad=$(jq -n --rawfile d "$T/agent/change.diff" '{note: "x", diff: ($d | sub("one"; "zero"))}')
