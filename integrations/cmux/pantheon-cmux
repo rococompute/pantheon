@@ -502,7 +502,13 @@ END {
 
 # Keep the opening goal paragraph visible; fold its remaining instructions.
 # Work on the rendered goal so numbered/list items keep their activity icons.
+# Headless Markdown frontends keep the checklist above the instructions fold.
 GOAL_AWK='
+visible_checklist && /^(🌳|🪴|🌱|🫘) / {
+  checklist = checklist $0 "\n\n"
+  started = 1; details = 1
+  next
+}
 /^[ \t]*$/ {
   if (started) details = 1
   if (details) body = body "\n"
@@ -513,6 +519,7 @@ GOAL_AWK='
   else body = body $0 "\n"
 }
 END {
+  if (checklist != "") printf "\n%s", checklist
   if (body ~ /[^[:space:]]/) {
     sub(/^\n+/, "", body); sub(/\n+$/, "", body)
     printf "\n<details>\n<summary>Details</summary>\n\n%s\n\n</details>\n", body
@@ -602,7 +609,7 @@ render_plan() {
     g=$(cat "$ST/goal" 2>/dev/null || true)
     if [ -n "$g" ] && [ -f "$g" ]; then
       printf '## %s\n\n' "$head"
-      awk -v items=goal "$ITEMS_AWK" "$sf" "$g" | awk "$GOAL_AWK"; printf '\n'
+      awk -v items=goal "$ITEMS_AWK" "$sf" "$g" | awk -v visible_checklist="${VISIBLE_GOAL_CHECKLIST:-0}" "$GOAL_AWK"; printf '\n'
     fi
     for r in "$NET/$a1"/repos/*/; do
       [ -n "$a1" ] || break
@@ -884,6 +891,7 @@ cmd_down() {
 
 cmd_render_plan() {
   MUX_STATE=.agora-view
+  VISIBLE_GOAL_CHECKLIST=1
   net_arg "${1:-}" render-plan
   shift
   goal_="" output_="" plain_=0

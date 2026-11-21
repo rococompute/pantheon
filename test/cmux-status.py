@@ -130,6 +130,62 @@ class TestStatusViews(unittest.TestCase):
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
         self.assertIn("last accepted committed height 4", (self.state / "plan.md").read_text())
 
+    def render_headless(self, goal):
+        path = self.state / "GOAL.md"
+        path.write_text(goal)
+        output = self.net / "plan.md"
+        result = subprocess.run(["sh", str(source), "render-plan", str(self.net),
+                                 "--goal", str(path), "--output", str(output)],
+                                text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return output.read_text()
+
+    def test_headless_checklist_stays_above_details_with_each_status(self):
+        items = ["Add subtraction.", "Add multiplication.", "Add division.", "Add exponentiation."]
+        for agent in ("claude-1", "codex-1"):
+            self.status(agent, 4)
+            with (self.net / agent / "status.txt").open("a") as status:
+                status.write("task 1 [closed] calc: Add subtraction.\n"
+                             "task 2 [open] calc: Add multiplication.\n"
+                             "task 3 [open] calc: Add division.\n"
+                             "bid 1 [merged] task 2 by codex-1\n"
+                             "bid 2 [pending] task 3 by claude-1\n")
+        text = self.render_headless("Build a calculator.\nA wrapped summary.\n\n" +
+                                   "\n".join(f"{n}. {item}" for n, item in enumerate(items, 1)) +
+                                   "\n\nKeep test.sh unchanged.\n")
+        goal = text.split("## Goals", 1)[0]
+        visible, details = goal.split("<details>", 1)
+        self.assertIn("Build a calculator.\nA wrapped summary.", visible)
+        for icon, item in zip(("🌳", "🪴", "🌱", "🫘"), items):
+            self.assertIn(icon + " " + item, visible)
+            self.assertNotIn(item, details)
+        self.assertIn("<summary>Details</summary>", details)
+        self.assertIn("Keep test.sh unchanged.", details)
+        self.assertTrue(details.rstrip().endswith("</details>"))
+        self.assertIn("<summary>🫘 the accepted plan</summary>", text)
+        self.assertIn("<summary>🎫 (claude-1)", text)
+
+    def test_headless_checklist_only_has_no_empty_details(self):
+        self.status("claude-1", 4)
+        for intro in ("", "Build a calculator.\n\n"):
+            with self.subTest(intro=intro):
+                text = self.render_headless(intro + "1. Add subtraction.\n2. Add multiplication.\n")
+                goal = text.split("## Goals", 1)[0]
+                self.assertIn("🫘 Add subtraction.", goal)
+                self.assertIn("🫘 Add multiplication.", goal)
+                self.assertNotIn("<details>", goal)
+
+    def test_headless_rules_between_checklist_items_stay_folded(self):
+        self.status("claude-1", 4)
+        text = self.render_headless("1. Add subtraction.\n\nKeep test.sh unchanged.\n\n"
+                                   "2. Add multiplication.\n\nKeep calc.sh executable.\n")
+        visible, details = text.split("## Goals", 1)[0].split("<details>", 1)
+        self.assertIn("🫘 Add subtraction.", visible)
+        self.assertIn("🫘 Add multiplication.", visible)
+        self.assertNotIn("Keep", visible)
+        self.assertIn("Keep test.sh unchanged.", details)
+        self.assertIn("Keep calc.sh executable.", details)
+
 
 if __name__ == "__main__":
     unittest.main()
