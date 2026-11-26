@@ -519,7 +519,7 @@ visible_checklist && /^(🌳|🪴|🌱|🫘) / {
   else body = body $0 "\n"
 }
 END {
-  if (checklist != "") printf "\n%s", checklist
+  if (checklist != "") printf "\n_🫘 open  🌱 working  🪴 progressing  🌳 done_\n\n%s", checklist
   if (body ~ /[^[:space:]]/) {
     sub(/^\n+/, "", body); sub(/\n+$/, "", body)
     printf "\n<details>\n<summary>Details</summary>\n\n%s\n\n</details>\n", body
