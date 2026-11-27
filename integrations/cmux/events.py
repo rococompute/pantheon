@@ -12,6 +12,7 @@ import select
 import signal
 import socket
 import subprocess
+import tempfile
 import time
 
 
@@ -134,9 +135,18 @@ def select_status(net, agents, old, now, max_age):
 def atomic_text(path, text):
     if read(path) == text.strip():
         return
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+    tmp = None
+    try:
+        # Status readers can publish concurrently after releasing observation.lock.
+        # Each writer must own its staging file through the atomic rename.
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=f".{path.name}.", suffix=".tmp", delete=False) as stream:
+            tmp = Path(stream.name)
+            stream.write(text)
+        tmp.replace(path)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
 
 
 def observe_network(net, directory, old=None, max_age=30):

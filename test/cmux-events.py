@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Event-to-hook delivery without a running cmux or market."""
 import importlib.util
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -24,6 +26,48 @@ def status(height=1, bid="pending", task="open", finished=False):
             f"repo wallet {'a' * 40}\ntask 1 [{task}] wallet: multi-line spec\nmore spec\n"
             f"bid 2 [{bid}] task 1 by codex-1 reason\nverdict 2 this is merely proposed\n"
             + ("finished: done\n" if finished else "") + "pool 0\n")
+
+
+class TestAtomicText(unittest.TestCase):
+    def test_concurrent_writers_publish_complete_text_without_temp_collisions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "observed-status.txt"
+            barrier = threading.Barrier(2)
+            replace = Path.replace
+            sources = []
+
+            def simultaneous_replace(source, target):
+                sources.append(source)
+                barrier.wait(timeout=5)
+                return replace(source, target)
+
+            texts = ["first observer\n" * 1000, "second observer\n" * 1000]
+            with patch.object(Path, "replace", simultaneous_replace):
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    futures = [pool.submit(events.atomic_text, output, text) for text in texts]
+                    for future in futures:
+                        future.result(timeout=10)
+            self.assertIn(output.read_text(), texts)
+            self.assertEqual(len(set(sources)), 2)
+            self.assertEqual(list(Path(temporary).iterdir()), [output])
+
+    def test_failed_replace_preserves_previous_output_and_cleans_own_temp(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "observed-status.txt"
+            output.write_text("previous observation\n")
+            with patch.object(Path, "replace", side_effect=OSError("failed publication")):
+                with self.assertRaisesRegex(OSError, "failed publication"):
+                    events.atomic_text(output, "new observation\n")
+            self.assertEqual(output.read_text(), "previous observation\n")
+            self.assertEqual(list(Path(temporary).iterdir()), [output])
+
+    def test_unchanged_text_does_not_allocate_a_temp_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "observed-status.txt"
+            output.write_text("same observation\n")
+            with patch.object(events, "tempfile", create=True) as factory:
+                events.atomic_text(output, "same observation\n")
+                factory.NamedTemporaryFile.assert_not_called()
 
 
 class TestEvents(unittest.TestCase):
