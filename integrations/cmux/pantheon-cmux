@@ -429,10 +429,19 @@ function item(text, mark, dropped,   title) {
   printf "<details>\n<summary>%s</summary>\n\n%s%s%s\n\n</details>\n\n", title, (dropped ? "~~" : ""), esc(text), (dropped ? "~~" : "")
 }
 function norm(s) { s = tolower(s); gsub(/[^a-z0-9]/, "", s); return s }
+# The goal step a task names: a leading "...: step N" or "...: goal step N",
+# else its first "goal step N" or "goal.md step N" anywhere, as a leader that
+# quotes a .plan item writes "(GOAL.md step 2)". A bare "step 1 is merged"
+# elsewhere is background, not the step this task takes.
+function step_ref(id,   r) {
+  if (match(raw[id], /^[^:]*: *(goal )?step [0-9]+/) || match(raw[id], /goal(\.md)? step [0-9]+/))
+    { r = substr(raw[id], RSTART, RLENGTH); sub(/.* /, "", r); return r }
+  return ""
+}
 # Score all items before assigning a task, rather than independently letting
 # each item claim it. A paraphrase must also mention its literal code names.
 function score(id, text, num,   k, w, i, m, hit, rest, code) {
-  if (num != "" && raw[id] ~ ("^[^:]*: *(goal )?step " num "([^0-9]|$)")) return 2000
+  if (num != "" && step_ref(id) == num) return 2000
   k = norm(text); if (length(k) >= 8 && index(spec[id], k)) return 1000
   rest = text
   while (match(rest, /`[^`]+`/)) {
@@ -472,10 +481,17 @@ FILENAME == ARGV[1] {
     if (/^#/ || /^[ \t]*$/ || /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) next
     text = $0; sub(/^[+*-] /, "", text); num = ""
   }
-  line_item[lines] = ++targets; target_text[targets] = text; target_num[targets] = num
+  cand[lines] = 1; cand_text[lines] = text; cand_num[lines] = num
+  if (items == "goal" && marker ~ /^[0-9]+[.)]/) { cand_top[lines] = 1; numbered = 1 }
   next
 }
 END {
+  # A goal with top-level numbered steps tracks those steps only: its other
+  # bullets (conventions, sub-points under a step, rules) stay text, rather than
+  # items no task can ever finish.
+  for (line = 1; line <= lines; line++) if (cand[line] && (!numbered || cand_top[line])) {
+    line_item[line] = ++targets; target_text[targets] = cand_text[line]; target_num[targets] = cand_num[line]
+  }
   for (j = 1; j <= n; j++) {
     id = ids[j]; best = 0; ties = 0; candidate = 0
     for (k = 1; k <= targets; k++) {

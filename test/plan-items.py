@@ -70,6 +70,34 @@ class PlanItems(unittest.TestCase):
         output = self.render([(1, 'open', 'Goal step 2: implement multiplication. ' + SUB)], [(1, 'pending', 1)])
         self.assert_icons(output, '🫘', '🌱')
 
+    def test_trailing_goal_md_step_reference_matches_a_prose_step(self):
+        # A leader quoting a .plan item names the step at the end; the goal's
+        # step line continues with prose and code names the task never quotes.
+        goal = ('1. **Exact arithmetic.** Make `add` exact under the conventions above\n'
+                '2. **Number theory.**\n')
+        task = 'Plan item: "Exact arithmetic: rational add, sub, mul, div (GOAL.md step 1)". Why: step 2 waits on it.'
+        output = self.render([(1, 'closed', task)], [(1, 'merged', 1)], goal=goal)
+        self.assertIn('🌳 **Exact arithmetic.**', output)
+        self.assertIn('🫘 **Number theory.**', output)
+
+    def test_numbered_steps_leave_other_bullets_as_text(self):
+        goal = ('- **Results.** One line per result.\n'
+                '1. Add `sub`.\n'
+                '   - It takes two numbers.\n'
+                '2. Add `mul`.\n')
+        output = self.render([], [], goal=goal)
+        self.assertIn('🫘 Add `sub`.', output)
+        self.assertIn('🫘 Add `mul`.', output)
+        self.assertIn('- **Results.** One line per result.', output)
+        self.assertIn('   - It takes two numbers.', output)
+        self.assertNotIn('🫘 **Results.**', output)
+        self.assertNotIn('🫘 It takes', output)
+
+    def test_unnumbered_goal_bullets_remain_items(self):
+        output = self.render([], [], goal='- Add `sub`.\n- Add `mul`.\n')
+        self.assertIn('🫘 Add `sub`.', output)
+        self.assertIn('🫘 Add `mul`.', output)
+
     def test_plan_marks_remain_authoritative(self):
         output = self.render([(1, 'closed', TASK_SUB)], [(1, 'merged', 1)], items='plan')
         self.assertIn('<summary>🪴 ' + SUB + '</summary>', output)
