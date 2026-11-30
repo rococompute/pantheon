@@ -337,7 +337,7 @@ Fixpoint flat (l : list (string * string)) : list string :=
 
 last_n {A : Type} (n : nat) (l : list A) : list A := skipn (length l - n) l.
 
-(** ---- .plan parsing, moved from the old shell (docs/SHELL-IN-SOMA.md) ---- *)
+(** ---- .plan parsing, moved from the old shell ---- *)
 
 blank_char (c : ascii) : bool :=
   let n := nat_of_ascii c in (n =? 32) || (n =? 9) || (n =? 13) || (n =? 10).
@@ -505,7 +505,7 @@ replace_all (s sub replacement : string) : string :=
   if seq sub "" then s
   else Stdlib.Strings.String.concat "" (rev_onto (replace_all_go (slen s + 1) s sub replacement 0 []) []).
 
-(** ---- edit matching, moved from the old shell (docs/SHELL-IN-SOMA.md) ---- *)
+(** ---- edit matching, moved from the old shell ---- *)
 
 (** Where [sub] occurs in [s]: the first two places at most, in order. An
     edit applies only when its old text occurs exactly once. An empty [sub]

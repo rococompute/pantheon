@@ -1,5 +1,4 @@
-(** The node's I/O as one interface (U-1; docs/SHELL-IN-SOMA.md, "Two
-    directions, and the unikernel"). Nothing here imports the host: these
+(** The node's I/O as one interface (U-1). Nothing here imports the host: these
     are values, which the binary interprets over Soma.Host's primitives
     (runtime/node_shell.soma's [run_shell] and [host_prim]) and a unikernel can interpret
     with Sandbox (runtime/node_sandbox.soma). *)
@@ -80,8 +79,7 @@ Fixpoint smap_keys_onto {A : Type} (m : smap A) (acc : list string) : list strin
 Fixpoint smap_size {A : Type} (m : smap A) : nat :=
   match m with SLeaf => 0 | SNode l _ _ r _ => S (smap_size l + smap_size r) end.
 
-(** ---- U-1: the node's I/O as one interface (docs/SHELL-IN-SOMA.md,
-    "Two directions, and the unikernel") ----
+(** ---- U-1: the node's I/O as one interface ----
     The node's effects are values of [node_op], as a Sandbox program's are
     values of Sandbox.io: the kernel (runtime/node_kernel.soma) carries out the
     node's tables, peer links, timers, files and signatures, its host's
@@ -727,8 +725,7 @@ io_of_wire (w : list string) : option node_op :=
   | _ => None
   end.
 
-(** What a unikernel asks its service for (docs/SHELL-IN-SOMA.md, "The
-    node's service"): what the binary runs as processes or keeps on the
+(** What a unikernel asks its service for: what the binary runs as processes or keeps on the
     host's disk: git and paths in the checkouts, temporary files,
     processes and the events they give, the model's reply files and the
     inbox (the kernel's runtime/node_host.soma decides what a merge, a model call,

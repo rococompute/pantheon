@@ -1,5 +1,4 @@
-(** The host's work, in the kernel (U-1; docs/SHELL-IN-SOMA.md, "The
-    host's work"): what a node asks of its checkouts, its model and CI,
+(** The host's work, in the kernel (U-1): what a node asks of its checkouts, its model and CI,
     carried out by the kernel (runtime/node_kernel.soma) over a few primitives a
     runner does: git in a directory ([IoGit], [IoGitEnv]), a path's bytes
     ([IoPathProbe] ... [IoReadText]), temporary files and directories, a

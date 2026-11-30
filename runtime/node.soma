@@ -192,7 +192,7 @@ step (n : node_state) (ev : list string) : node_state * list (list string) :=
   | _ => (n, [])
   end.
 
-(** ---- Step 2 (docs/SHELL-IN-SOMA.md): the node loop in Soma ----
+(** ---- Step 2: the node loop in Soma ----
     The loop holds the state and drives [step]; the shell once bound
     [node_open] (I/O setup; gone: runtime/node_net.soma), startup data, [events] (one select turn),
     smaller output bindings (every output case is decided in Soma),
@@ -3043,7 +3043,7 @@ boot_snapshot_prog : nprog (option node_state) :=
   end).
 
 
-(** ---- The node's service (docs/SHELL-IN-SOMA.md, "The node's service") ----
+(** ---- The node's service ----
     A unikernel runs no processes and has no checkouts: [pantheon service
     HOME HOST:PORT] does that for it on the host, with the node's own
     runtime (Soma.Host's, from HOME's setup), and the image asks it for the

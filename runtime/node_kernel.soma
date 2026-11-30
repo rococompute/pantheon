@@ -1,5 +1,4 @@
-(** The node's kernel (U-1; docs/SHELL-IN-SOMA.md, "One kernel, two
-    runners"): what a node keeps between operations and how it carries
+(** The node's kernel (U-1): what a node keeps between operations and how it carries
     them out, written once for the binary and the unikernel. A node
     program's operations ([nprog] over runtime/nodeio.soma's [node_op]) become a
     program of the kernel's primitives ([IoNetListen] ... [IoFileAppend],

@@ -1,5 +1,4 @@
-(** The unikernel's runner (U-1; docs/SHELL-IN-SOMA.md, "One kernel, two
-    runners"): runtime/node_kernel.soma's primitives carried out with Sandbox, as
+(** The unikernel's runner (U-1): runtime/node_kernel.soma's primitives carried out with Sandbox, as
     runtime/node_shell.soma carries them out with Soma.Host for the binary. The
     kernel is the same: the same node programs, tables, peer links and
     file bytes (blocks.log, signed.log, status.txt, as Sandbox's named

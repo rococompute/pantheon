@@ -1,5 +1,4 @@
-(** The node's files as the binary writes them (docs/SHELL-IN-SOMA.md,
-    "Files"): what the binary's runners (runtime/node_shell.soma's
+(** The node's files as the binary writes them: what the binary's runners (runtime/node_shell.soma's
     [shell_answer]) do with [IoSave], [IoMakeDirs], [IoPathWrite],
     [IoPathRemove], [IoDiscardFile], [IoTempFile] and [IoRemoveTree],
     whoever asked (the kernel's named files through runtime/node_net.soma, the

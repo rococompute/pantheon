@@ -22,8 +22,7 @@ Soma.Host   Soma's: the host's primitives, descriptors by name, files, paths, pr
 ```
 
 The kernel is the same program in the binary and in the unikernel: runtime/node_net.soma over
-Soma.Host's sockets carries out its primitives for the binary, Sandbox for the unikernel (docs/SHELL-IN-SOMA.md, "One
-kernel, two runners").
+Soma.Host's sockets carries out its primitives for the binary, Sandbox for the unikernel.
 
 Events and outputs are lists of strings, the answers of Soma.Host's primitives.
 `sha256`, `hash_list` and `decode_tx`, which checks a transaction's signature, are

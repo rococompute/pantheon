@@ -106,5 +106,4 @@ entry script like `pantheon-c11` that sets `PANTHEON_MUX` to the folder's name.
 
 A native four-agent calculator dogfood completed. A separate live C11 check
 verified matching browser and sidebar titles at `1/4`, `2/4`, `3/4` and **Done**;
-automated fixtures also cover failed refreshes and retries. [HANDOFF.md](HANDOFF.md)
-retains the original checkpoint history.
+automated fixtures also cover failed refreshes and retries.

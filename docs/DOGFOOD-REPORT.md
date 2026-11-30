@@ -200,7 +200,7 @@ else they share.
 ## What the Pantheon-only run found (Nov 9, from 21:50)
 
 The epoch `REPOS=pantheon` started on master `d524bc2`, for the item that
-moves `shell.ml` into Soma (docs/SHELL-IN-SOMA.md).
+moves `shell.ml` into Soma.
 
 **D-5. An agent bids the same patch twice.** Muse's node sent bid 1 on task
 1 and asked Muse for another patch 0.03 s later; Muse gave the same one,

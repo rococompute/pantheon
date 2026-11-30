@@ -1,5 +1,5 @@
 (** Pantheon's commands: init, keygen, genesis, up, status, tx, plan, edits,
-    apply-edits and check, as node programs (U-1; docs/SHELL-IN-SOMA.md).
+    apply-edits and check, as node programs (U-1).
     Each is a value of [nprog unit] over [node_op]: the binary runs it
     over Soma.Host's primitives (runtime/node_shell.soma's run_shell, from
     main.soma's [dispatch]), which answer the commands' operations with

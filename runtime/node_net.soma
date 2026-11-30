@@ -1,5 +1,4 @@
-(** The binary's network and files (docs/SHELL-IN-SOMA.md, "One kernel,
-    two runners"): what the binary's runner (runtime/node_shell.soma) does with the
+(** The binary's network and files: what the binary's runner (runtime/node_shell.soma) does with the
     kernel's primitives and the service's socket, as the unikernel's does
     with Sandbox (runtime/node_sandbox.soma). The kernel hands over a listener, a
     mailbox, dials, sends and closes ([IoNet*]) and the node's named files

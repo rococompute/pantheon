@@ -1,5 +1,4 @@
-(** A path in a checkout as the runners look at it (docs/SHELL-IN-SOMA.md,
-    "Paths"): what [IoPathProbe] answers, for an edit (app/cli.soma), a
+(** A path in a checkout as the runners look at it: what [IoPathProbe] answers, for an edit (app/cli.soma), a
     merge's file work (runtime/node_host.soma) and the service's guard
     (runtime/node_service.soma), whoever runs it (runtime/node_shell.soma's runners, so
     the binary and the service). Each part of the path below the

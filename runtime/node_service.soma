@@ -1,5 +1,4 @@
-(** The node's service (`pantheon service HOME HOST:PORT`, docs/SHELL-IN-SOMA.md,
-    "The node's service"): the host's work a unikernel asks for, answered
+(** The node's service (`pantheon service HOME HOST:PORT`): the host's work a unikernel asks for, answered
     only as the node's own host work asks it. A request with the node's
     token, for one of the host's operations ([service_request_of], in
     runtime/node.soma), is carried out only when it is one of the shapes

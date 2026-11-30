@@ -169,8 +169,7 @@ node gives it; the model's answer and the checks' results are not modelled.
 
 ### runtime/node_service.exp
 
-What the node's service carries out for an image (runtime/node_service.soma;
-docs/SHELL-IN-SOMA.md, "The node's service"). Statements about its
+What the node's service carries out for an image (runtime/node_service.soma). Statements about its
 policy functions, not about Soma.Host's primitives or the programs it
 starts.
 
