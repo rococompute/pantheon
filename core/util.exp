@@ -85,29 +85,60 @@ Example edit_once_needs_one_place : edit_once "let x = 1" "1" "2" = Some "let x 
   /\ edit_once "a a" "a" "b" = None /\ edit_once "abc" "x" "y" = None.
 Proof. repeat split; computed. Qed.
 
-(** What a merge's edit promises: when edit_once gives a text, the old text
-    occurs at exactly one offset [i] (the first find finds it, and none is
-    found after it), and the result is the file with only that occurrence
-    replaced: the text before [i] and after the match are kept as they were. *)
+(** a mark (newline, line) names a file's first line too, and still a
+    later line; a match in the file itself wins over the first line, and
+    an old text without the newline gets no help *)
+Example edit_once_first_line :
+  edit_once (append "a" (append newline "b")) (append newline "a") (append newline "+ a")
+    = Some (append "+ a" (append newline "b"))
+  /\ edit_once (append "a" (append newline "b")) (append newline "b") (append newline "+ b")
+    = Some (append "a" (append newline "+ b"))
+  /\ edit_once (append "a" (append newline "a")) (append newline "a") (append newline "+ a")
+    = Some (append "a" (append newline "+ a"))
+  /\ edit_once "bc" (append newline "b") "X" = None.
+Proof. repeat split; computed. Qed.
+
+(** What a merge's edit promises: when edit_once gives a text, either the
+    old text occurs at exactly one offset [i] (the first find finds it, and
+    none is found after it), and the result is the file with only that
+    occurrence replaced: the text before [i] and after the match are kept
+    as they were. Or it isn't in the file at all, the old text and its
+    replacement both start with a newline, and the old text occurs once in
+    the file read with a newline before it, at its start: the result is
+    that text with the match replaced and the added newline taken off. *)
 Theorem edit_once_single_match : forall s old r t,
   edit_once s old r = Some t ->
-  exists i, find_str old s 0 = Some i /\ find_str old s (Succ i) = None
-    /\ t = append (take_str i s) (append r (drop_str (i + slen old) s)).
+  (exists i, find_str old s 0 = Some i /\ find_str old s (Succ i) = None
+    /\ t = append (take_str i s) (append r (drop_str (i + slen old) s)))
+  \/ (find_str old s 0 = None /\ starts newline old = true /\ starts newline r = true
+    /\ find_str old (append newline s) 0 = Some 0 /\ find_str old (append newline s) 1 = None
+    /\ t = drop_str 1 (append (take_str 0 (append newline s))
+                       (append r (drop_str (0 + slen old) (append newline s))))).
 Proof.
   intros s old r t H. unfold edit_once, positions in H.
-  destruct (seq old "") eqn:E; [discriminate |].
-  destruct (find_str old s 0) as [i |] eqn:F1; [| discriminate].
-  destruct (find_str old s (Succ i)) as [j |] eqn:F2; [discriminate |].
-  injection H as <-. exists i. split; [first [exact F1 | reflexivity] | split; [first [exact F2 | reflexivity] |]].
-  reflexivity.
+  destruct (seq old "") eqn:E; [destruct (starts newline old && starts newline r); discriminate |].
+  destruct (find_str old s 0) as [i |] eqn:F1.
+  - left. destruct (find_str old s (Succ i)) as [j |] eqn:F2; [discriminate |].
+    injection H as <-. exists i. split; [first [exact F1 | reflexivity] | split; [first [exact F2 | reflexivity] |]].
+    reflexivity.
+  - right. destruct (starts newline old) eqn:S1; [| discriminate].
+    destruct (starts newline r) eqn:S2; [| discriminate].
+    destruct (find_str old (append newline s) 0) as [[| k] |] eqn:G1.
+    + destruct (find_str old (append newline s) 1) as [j |] eqn:G2; [discriminate |].
+      injection H as <-. repeat split; reflexivity.
+    + destruct (find_str old (append newline s) (S (S k))); discriminate.
+    + discriminate.
 Qed.
 
-(** an old text that isn't in the file gives no edit *)
+(** an old text that isn't in the file, even read with a newline before
+    it, gives no edit *)
 Theorem edit_once_absent : forall s old r,
-  find_str old s 0 = None -> edit_once s old r = None.
+  find_str old s 0 = None -> find_str old (append newline s) 0 = None -> edit_once s old r = None.
 Proof.
-  intros s old r H. unfold edit_once, positions.
-  destruct (seq old ""); [reflexivity |]. rewrite H. reflexivity.
+  intros s old r H G. unfold edit_once, positions.
+  destruct (seq old ""); [destruct (starts newline old && starts newline r); reflexivity |]. rewrite H.
+  destruct (starts newline old && starts newline r); [| reflexivity].
+  rewrite G. reflexivity.
 Qed.
 
 Example defang_breaks_braces : defang "{{F}}" = "{ {F}}" /\ defang "{{{" = "{ { {" /\ defang "{" = "{".

@@ -523,9 +523,24 @@ replace_at (s : string) (i : nat) (old repl : string) : string :=
 
 (** A file's text after an edit: its one [old] replaced by [repl]. None
     when [old] isn't in it, or appears more than once (the edit is then
-    ambiguous: it has to give more of the text), or is empty. *)
+    ambiguous: it has to give more of the text), or is empty.
+    A file also reads as if a newline came before it: an [old] and [repl]
+    that both start with one, with [old] nowhere in the file itself, can
+    name the file's first line. A leader's mark (core/market.soma mark_edit)
+    replaces a .plan line together with the newline before it, and without
+    this the first line, which has none, could never be marked done. *)
 edit_once (s old repl : string) : option string :=
-  match positions s old with [i] => Some (replace_at s i old repl) | _ => None end.
+  match positions s old with
+  | [i] => Some (replace_at s i old repl)
+  | [] =>
+      if starts newline old && starts newline repl then
+        match positions (append newline s) old with
+        | [0] => Some (drop_str 1 (replace_at (append newline s) 0 old repl))
+        | _ => None
+        end
+      else None
+  | _ => None
+  end.
 
 (** Bounded structural scan before JSON parsing, moved from the old shell.
     This is deliberately not a JSON validator: unmatched closers can make

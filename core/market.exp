@@ -1208,3 +1208,13 @@ Example diagnostic_prefix_preserves_utf8_boundaries :
   diagnostic_prefix 3 "😀" = "" /\ diagnostic_prefix 4 "😀x" = "😀" /\
   diagnostic_prefix 3 "abcde" = "abc" /\ diagnostic_prefix 0 "é" = "".
 Proof. repeat split; computed. Qed.
+
+(** A leader's mark can mark a .plan's first line, which has no newline
+    before it, as well as a later one. *)
+Example mark_edit_marks_the_first_line :
+  let plan := append "Step one" (append newline "Step two") in
+  let m1 := mark_edit "Step one" in
+  let m2 := mark_edit "Step two" in
+  edit_once plan (eold m1) (enew m1) = Some (append "+ Step one" (append newline "Step two")) /\
+  edit_once plan (eold m2) (enew m2) = Some (append "Step one" (append newline "+ Step two")).
+Proof. split; computed. Qed.
