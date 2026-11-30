@@ -123,7 +123,7 @@ for a in ("codex", "grok", "muse"):
 PY
 # the plan: goal, the .plan's marks, the tasks
 pm=$t/net/.cmux/plan.md
-head -1 "$pm" | grep -q '^## Market (codex leader)$' || fail "plan opens on its goal, headed by its leader, with no title or chain line: $(cat "$pm")"
+head -1 "$pm" | grep -q '^## Goals (codex leader)$' || fail "plan opens on its goal, headed by its leader, with no title or chain line: $(cat "$pm")"
 # each item leads with its icon: its task merged and closed, open with bids, or none
 grep -q '^🌳 add a sub command$' "$pm" || fail "goal's done item: $(cat "$pm")"
 grep -q '^🌱 add a mul command$' "$pm" || fail "goal's numbered item being bid on: $(cat "$pm")"
@@ -147,7 +147,7 @@ head -1 "$pm" | grep -q '^## Done$' || fail "a finished market's goal headed Don
 python3 - "$pm" <<'PYGOAL' || fail "goal summary and details"
 import sys
 text = open(sys.argv[1]).read()
-goal = text[:text.index("## Goals")]
+goal = text[:text.index("\n## Goals\n")]
 summary, details = goal.split("<details>", 1)
 assert "🌳 add a sub command" in summary
 assert "add a mul command" not in summary
@@ -161,7 +161,7 @@ printf '\nBuild a compact project.\nA wrapped summary line.\n\nDetailed rules.\n
 ( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan )
 python3 - "$pm" <<'PYGOAL' || fail "prose summary"
 import sys
-text = open(sys.argv[1]).read().split("## Goals", 1)[0]
+text = open(sys.argv[1]).read().split("\n## Goals\n", 1)[0]
 summary, details = text.split("<details>", 1)
 assert "Build a compact project.\nA wrapped summary line." in summary
 assert "Detailed rules." in details and "More rules." in details
@@ -170,16 +170,16 @@ printf 'Only the summary.\n\n' > "$t/goal.txt"
 ( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan )
 python3 - "$pm" <<'PYGOAL' || fail "short goal has no empty details"
 import sys
-text = open(sys.argv[1]).read().split("## Goals", 1)[0]
+text = open(sys.argv[1]).read().split("\n## Goals\n", 1)[0]
 assert "Only the summary." in text and "<details>" not in text
 PYGOAL
 cp "$t/goal.keep" "$t/goal.txt"
 ( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan )
 # while a leader is drawn, Market alone
 sed '1s/leader codex/leader (drawing)/' "$t/status.keep" | write_status_fixture; ( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan )
-head -1 "$pm" | grep -q '^## Market$' || fail "goal headed Market while a leader is drawn: $(head -1 "$pm")"
+head -1 "$pm" | grep -q '^## Goals$' || fail "goal headed Goals while a leader is drawn: $(head -1 "$pm")"
 cat "$t/status.keep" | write_status_fixture; ( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan )
-head -1 "$pm" | grep -q '^## Market (codex leader)$' || fail "goal headed by its leader again"
+head -1 "$pm" | grep -q '^## Goals (codex leader)$' || fail "goal headed by its leader again"
 grep -q '^~~add a pow command~~$' "$pm" || fail "plan's dropped item"
 ! grep -q 'a note' "$pm" || fail "plan shows a # note"
 # Internal task records stay hidden; the plan still reflects their progress.
@@ -189,7 +189,7 @@ grep -q '^~~add a pow command~~$' "$pm" || fail "plan's dropped item"
 grep -q '^<summary>🪴 add a cube command</summary>$' "$pm" || fail "merged partial work is not a plan checkmark"
 python3 - "$pm" <<'PYPLAN' || fail "expandable plan items"
 import sys
-text = open(sys.argv[1]).read().split("## Goals", 1)[1].split("## Contributions", 1)[0]
+text = open(sys.argv[1]).read().split("\n## Goals\n", 1)[1].split("## Contributions", 1)[0]
 for title in ("add a sub command", "add a mul command", "add a div command", "add a cube command"):
     assert "\n\n" + title + "\n\n</details>" in text, text
 assert "<summary><s>add a pow command</s></summary>" in text
@@ -353,7 +353,7 @@ printf 'height 46  term 5  leader grok\nno more tasks: 1 of 4, say muse\n' | wri
 [ "$(title)" = "Market (grok leader, 1/4 to done)" ] || fail "the title with a leader and the count: $(title)"
 printf 'height 47  term 5  leader (drawing)\nno more tasks: 2 of 4, say muse grok\n' | write_status_fixture
 [ "$(title)" = "Market (2/4 to done)" ] || fail "the title while a leader is drawn, with the count: $(title)"
-( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan ); head -1 "$t/net/.cmux/plan.md" | grep -q '^## Market (2/4 to done)$' || fail "the plan headed with the count: $(head -1 "$t/net/.cmux/plan.md")"
+( NET=$t/net ST=$t/net/.cmux; . "$t/fn0.sh"; render_plan ); head -1 "$t/net/.cmux/plan.md" | grep -q '^## Goals (2/4 to done)$' || fail "the plan headed with the count: $(head -1 "$t/net/.cmux/plan.md")"
 printf 'height 43  term 2  leader grok\n' | write_status_fixture
 
 # down: the record is finished, and kept when NET is gone

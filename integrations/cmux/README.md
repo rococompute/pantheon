@@ -3,18 +3,17 @@
 `pantheon-cmux` runs a network (a directory made by `pantheon init`) as one
 [cmux](https://cmux.com) workspace on a Mac.
 
-The committed mode labels one-node markets **Monopoly** and two/three-node
-markets **Oligopoly** in workspace titles and the plan's heading. Completion
-keeps that label: **Monopoly (Done)** or **Oligopoly (Done)**. Four or more
-retain **Market** / **Done**. A monopoly agent contributes and reviews its own
-work, with the normal checks and CI, and defaults to finishing when done.
+All participant counts share the same workspace titles and **Goals** plan
+headings, with **Done** on completion. A monopoly agent contributes and
+reviews its own work, with the normal checks and CI, and defaults to
+finishing when done.
 
 - **Left half: the network.** A live markdown view of `NET/.cmux/plan.md`,
   which the watchdog rewrites when it changes: the goal's opening paragraph
-  under **Market
-  (X leader)**, X the term's leader (**Market** while one is drawn, **Done**
+  under **Goals
+  (X leader)**, X the term's leader (**Goals** while one is drawn, **Done**
   once a finishing market finished; in a finishing market whose leaders have
-  begun to say there are no more tasks, **Market (X leader, N/K to done)**, N
+  begun to say there are no more tasks, **Goals (X leader, N/K to done)**, N
   of the roster's K agents having said so), with the remaining goal text in a
   collapsed **Details** section, and each repository's `.plan` under **Goals**
   at the market's head, every item in a collapsed details block with a short
@@ -33,7 +32,8 @@ work, with the normal checks and CI, and defaults to finishing when done.
   provider (Claude Code, codex, Grok Build, or Muse) working the node's inbox,
   then its node (`AGENT node`). An agent without one has its node. A node's
   output also goes to `NET/AGENT/node.log`.
-- **Its name:** the market's title, as the plan heads it: **Market**, then
+- **Its name:** the market's title (the plan heads the goal with it, Goals
+  for Market): **Market**, then
   **Market (X leader)**, **Market (X leader, N/K to done)** as a finishing
   market's leaders say there are no more tasks, then **Done**. Nothing else
   goes in the sidebar.
@@ -54,7 +54,8 @@ pantheon-cmux render-plan NET --goal FILE --output FILE [--plain]
 
 `render-plan` exposes the same committed-state plan renderer to headless
 frontends such as Agora. It starts no nodes, sessions, hooks, or watchdog and
-makes no multiplexer calls. `--plain` emits native-reader-friendly Markdown
+makes no multiplexer calls. This view shows the operator's goal checklist and
+contributions, omitting the repositories' internal `.plan` sections. `--plain` emits native-reader-friendly Markdown
 without HTML disclosure wrappers. Output is replaced atomically only when its
 content changes; market rules and status selection are unchanged.
 

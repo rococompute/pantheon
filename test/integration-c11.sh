@@ -255,7 +255,7 @@ for count in 1 2 3; do
   printf 'height %s  term 2  leader codex\nno more tasks: %s of 4, say claude\npool 0\n' "$((99 + count))" "$count" > "$t/net/claude/status.txt"
   : > "$t/ledger"
   status_pass_fixture > "$t/pass.log" 2>&1 || fail "counter $count: $(cat "$t/pass.log")"
-  grep -q "<h2>Market (codex leader, $count/4 to done)</h2>" "$d/plan.html" || fail "counter $count missing from HTML"
+  grep -q "<h2>Goals (codex leader, $count/4 to done)</h2>" "$d/plan.html" || fail "counter $count missing from HTML"
   [ "$(cat "$d/title")" = "Market (codex leader, $count/4 to done)" ] && [ ! -e "$d/plan-update-pending" ] || fail "counter publication or retry"
   python3 - "$t/ledger" <<'PYORDER' || fail "sidebar must follow the loaded page"
 import sys

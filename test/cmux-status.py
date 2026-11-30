@@ -93,27 +93,48 @@ class TestStatusViews(unittest.TestCase):
         self.assertIn("the accepted plan", plan)
         self.assertNotIn("a newer unobserved plan", plan)
 
-    def test_market_mode_labels_survive_leading_and_completion(self):
-        for mode, label in (("monopoly", "Monopoly"), ("oligopoly", "Oligopoly")):
+    def test_market_modes_share_titles_and_plan_headings(self):
+        cases = (
+            ("codex-1", "", "available", "Market (codex-1 leader)", "Goals (codex-1 leader)"),
+            ("(drawing)", "", "available", "Market", "Goals"),
+            ("codex-1", "no more tasks: 1 of 3\n", "available",
+             "Market (codex-1 leader, 1/3 to done)", "Goals (codex-1 leader, 1/3 to done)"),
+            ("(drawing)", "no more tasks: 2 of 3\n", "available", "Market (2/3 to done)", "Goals (2/3 to done)"),
+            ("codex-1", "", "stale", "Market (status stale)", "Goals (status stale)"),
+            ("codex-1", "", "unavailable", "Market (status unavailable)", "Goals (status unavailable)"),
+            ("codex-1", "", "conflict", "Market (status conflict)", "Goals (status conflict)"),
+            ("codex-1", "finished: every agent found no more tasks\n", "available", "Done", "Done"),
+            ("codex-1", "finished: every agent found no more tasks\n", "stale", "Done", "Done"),
+        )
+        path = self.net / "accepted-status.txt"
+        for mode in ("market", "monopoly", "oligopoly"):
+            for leader, extra, state, expected_title, heading in cases:
+                with self.subTest(mode=mode, state=state, title=expected_title):
+                    path.write_text(f"height 4  term 2  leader {leader}\nmarket-mode {mode}\n" + extra)
+                    # Pass an accepted snapshot directly so observation caching
+                    # cannot reject the different states at the same height.
+                    title = self.run_functions(f'market_title "{path}" {state}')
+                    self.assertEqual(title.returncode, 0, title.stderr)
+                    self.assertEqual(title.stdout, expected_title)
+                    rendered = self.run_functions(f'render_plan "{path}" codex-1 {state} 4')
+                    self.assertEqual(rendered.returncode, 0, rendered.stderr)
+                    plan = (self.state / "plan.md").read_text()
+                    self.assertIn(f"## {heading}\n", plan)
+                    self.assertNotRegex(plan, r"Monopoly|Oligopoly")
+                    page = self.state / "plan.html"
+                    subprocess.run([sys.executable, str(repo / "integrations/c11/plan-html.py"),
+                                    str(self.state / "plan.md"), str(page)], check=True)
+                    self.assertIn(f"<title>{heading}</title>", page.read_text())
+
+    def test_headless_market_modes_share_goals_heading(self):
+        for height, mode in enumerate(("market", "monopoly", "oligopoly"), 1):
             with self.subTest(mode=mode):
-                self.status("codex-1", 4)
-                path = self.net / "codex-1/status.txt"
-                path.write_text(path.read_text()+f"market-mode {mode}\n")
-                title = self.run_functions("market_title")
-                self.assertEqual(title.returncode, 0, title.stderr)
-                self.assertEqual(title.stdout, f"{label} (codex-1 leader)")
-                rendered = self.run_functions("render_plan")
-                self.assertEqual(rendered.returncode, 0, rendered.stderr)
-                self.assertIn(f"## {label} (codex-1 leader)", (self.state / "plan.md").read_text())
-                page = self.state / "plan.html"
-                subprocess.run([sys.executable, str(repo / "integrations/c11/plan-html.py"),
-                                str(self.state / "plan.md"), str(page)], check=True)
-                self.assertIn(f"<title>{label} (codex-1 leader)</title>", page.read_text())
-                path.write_text(path.read_text()+"finished: every agent found no more tasks\n")
-                # Directly render this accepted snapshot; source selection
-                # correctly rejects same-height changing contents.
-                title = self.run_functions(f'market_title "{path}" available')
-                self.assertEqual(title.stdout, f"{label} (Done)")
+                self.status("codex-1", height)
+                with (self.net / "codex-1/status.txt").open("a") as status:
+                    status.write(f"market-mode {mode}\n")
+                text = self.render_headless("Build a calculator.\n\n1. Add subtraction.\n")
+                self.assertTrue(text.startswith("## Goals (codex-1 leader)\n"), text)
+                self.assertIn("🫘 Add subtraction.", text)
 
     def age(self, seconds):
         for agent in ("claude-1", "codex-1"):
@@ -174,7 +195,7 @@ class TestStatusViews(unittest.TestCase):
             self.status(agent, 781)
         self.age(600)
         text = self.render_headless("Build a calculator.\n\n1. Add subtraction.\n")
-        self.assertTrue(text.startswith("## Market (status stale)\n"))
+        self.assertTrue(text.startswith("## Goals (status stale)\n"))
         self.assertIn("🫘 Add subtraction.", text)
         self.assertNotIn("Status observation:", text)
         self.assertNotIn("last accepted committed height", text)
@@ -192,7 +213,7 @@ class TestStatusViews(unittest.TestCase):
         text = self.render_headless("Build a calculator.\nA wrapped summary.\n\n" +
                                    "\n".join(f"{n}. {item}" for n, item in enumerate(items, 1)) +
                                    "\n\nKeep test.sh unchanged.\n")
-        goal = text.split("## Goals", 1)[0]
+        goal = text.split("\n## Contributions\n", 1)[0]
         visible, details = goal.split("<details>", 1)
         self.assertIn("Build a calculator.\nA wrapped summary.", visible)
         for icon, item in zip(("🌳", "🪴", "🌱", "🫘"), items):
@@ -201,7 +222,7 @@ class TestStatusViews(unittest.TestCase):
         self.assertIn("<summary>Details</summary>", details)
         self.assertIn("Keep test.sh unchanged.", details)
         self.assertTrue(details.rstrip().endswith("</details>"))
-        self.assertIn("<summary>🫘 the accepted plan</summary>", text)
+        self.assertNotIn("the accepted plan", text)
         self.assertIn("<summary>🎫 (claude-1)", text)
 
     def test_headless_checklist_only_has_no_empty_details(self):
@@ -209,7 +230,7 @@ class TestStatusViews(unittest.TestCase):
         for intro in ("", "Build a calculator.\n\n"):
             with self.subTest(intro=intro):
                 text = self.render_headless(intro + "1. Add subtraction.\n2. Add multiplication.\n")
-                goal = text.split("## Goals", 1)[0]
+                goal = text.split("\n## Contributions\n", 1)[0]
                 self.assertIn("🫘 Add subtraction.", goal)
                 self.assertIn("🫘 Add multiplication.", goal)
                 self.assertNotIn("<details>", goal)
@@ -218,12 +239,28 @@ class TestStatusViews(unittest.TestCase):
         self.status("claude-1", 4)
         text = self.render_headless("1. Add subtraction.\n\nKeep test.sh unchanged.\n\n"
                                    "2. Add multiplication.\n\nKeep calc.sh executable.\n")
-        visible, details = text.split("## Goals", 1)[0].split("<details>", 1)
+        visible, details = text.split("\n## Contributions\n", 1)[0].split("<details>", 1)
         self.assertIn("🫘 Add subtraction.", visible)
         self.assertIn("🫘 Add multiplication.", visible)
         self.assertNotIn("Keep", visible)
         self.assertIn("Keep test.sh unchanged.", details)
         self.assertIn("Keep calc.sh executable.", details)
+
+    def test_headless_plan_omits_repository_plan_without_changing_it(self):
+        internal_plan = "# Plan\n\n- [ ] Deliver the complete application described in GOAL.md.\n"
+        for agent in ("claude-1", "codex-1"):
+            self.trees[agent] = self.commit(agent, internal_plan)
+            self.status(agent, 4)
+            with (self.net / agent / "status.txt").open("a") as status:
+                status.write("task 1 [open] calc: Add subtraction.\n"
+                             "bid 1 [pending] task 1 by codex-1\n")
+        text = self.render_headless("Build a calculator.\n\n1. Add subtraction.\n")
+        self.assertEqual(len(re.findall(r"^## Goals(?:\s|$)", text, re.M)), 1)
+        self.assertIn("🌱 Add subtraction.", text)
+        self.assertIn("## Contributions", text)
+        self.assertNotIn("Deliver the complete application", text)
+        for agent in ("claude-1", "codex-1"):
+            self.assertEqual((self.net / agent / "repos/calc/.plan").read_text(), internal_plan)
 
 
 if __name__ == "__main__":

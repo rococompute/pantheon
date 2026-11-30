@@ -583,7 +583,8 @@ status_observe() {
   STATUS_SAME_CHAIN=$(printf '%s' "$obs_" | python3 -c 'import json,sys; print("yes" if json.load(sys.stdin).get("same_chain") else "no")')
 }
 
-# The market's title, the goal's heading and the workspace's name: Market (X
+# The market's title and the workspace's name (and the goal's heading, with
+# Goals for Market; render_plan): Market (X
 # leader) while X leads, Market while a leader is drawn, and Done once the
 # market finished. In a finishing market (genesis finish=1) whose leaders
 # have begun to say there are no more tasks, the count joins it: Market (X
@@ -594,23 +595,18 @@ market_title() {
   if [ "$#" -gt 0 ]; then f_=$1 state_=${2:-available}; else
     status_observe; f_=$STATUS_FILE state_=$STATUS_STATE
   fi
-  label_=Market
-  if [ -f "$f_" ]; then
-    mode_=$(awk '$1 == "market-mode" { print $2; exit }' "$f_")
-    case $mode_ in monopoly) label_=Monopoly ;; oligopoly) label_=Oligopoly ;; esac
-  fi
   # A finished market's nodes stop, so its last status soon reads as stale; a
   # committed finish can't be undone, so it still says Done.
   if [ -f "$f_" ] && grep -q '^finished:' "$f_"; then
-    if [ "$label_" = Market ]; then printf 'Done'; else printf '%s (Done)' "$label_"; fi; return 0
+    printf 'Done'; return 0
   fi
-  if [ "$state_" != available ]; then printf '%s (status %s)' "$label_" "$state_"; return 0; fi
+  if [ "$state_" != available ]; then printf 'Market (status %s)' "$state_"; return 0; fi
   [ -f "$f_" ] || { printf 'Market'; return 0; }
-  awk -v label="$label_" 'NR == 1 { for (i = 1; i < NF; i++) if ($i == "leader") l = $(i + 1) }
+  awk 'NR == 1 { for (i = 1; i < NF; i++) if ($i == "leader") l = $(i + 1) }
     /^no more tasks: [0-9]+ of [0-9]+/ { v = $4 "/" $6; sub(/,$/, "", v); v = v " to done" }
     END { p = (l == "" || l ~ /^\(/) ? "" : l " leader"
           if (v != "") p = (p == "" ? v : p ", " v)
-          printf "%s", (p == "" ? label : label " (" p ")") }' "$f_"
+          printf "%s", (p == "" ? "Market" : "Market (" p ")") }' "$f_"
 }
 
 render_plan() {
@@ -622,7 +618,10 @@ render_plan() {
   fi
   sf=$f; [ -f "$sf" ] || sf=/dev/null
   {
+    # The goal's heading is the market's title, with Goals for Market: it heads
+    # the goal (Goals (X leader), Goals (2/4 to done)) until it reads Done.
     head=$(market_title "$sf" "$state_")
+    case $head in Market*) head="Goals${head#Market}" ;; esac
     if [ "$state_" != available ] && [ "${SHOW_STATUS_OBSERVATION:-1}" != 0 ]; then
       printf '_Status observation: %s; last accepted committed height %s._\n\n' "$state_" "$observed_"
     fi
@@ -632,6 +631,7 @@ render_plan() {
       awk -v items=goal "$ITEMS_AWK" "$sf" "$g" | awk -v visible_checklist="${VISIBLE_GOAL_CHECKLIST:-0}" "$GOAL_AWK"; printf '\n'
     fi
     for r in "$NET/$a1"/repos/*/; do
+      [ "${SHOW_REPOSITORY_PLAN:-1}" != 0 ] || break
       [ -n "$a1" ] || break
       repo_name_=$(basename "$r")
       tree_=$(awk -v repo="$repo_name_" '$1 == "repo" && $2 == repo { print $3; exit }' "$sf")
@@ -930,7 +930,7 @@ cmd_render_plan() {
   printf '%s\n' "$goal_" > "$ST/goal"
   # Rendering is an observer: no mux calls, node startup, hooks or nudges.
   mux_plan_changed() { :; }
-  render_plan
+  SHOW_REPOSITORY_PLAN=0 render_plan
   python3 - "$ST/plan.md" "$output_" "$plain_" <<'PY'
 import html, os, re, sys, tempfile
 from pathlib import Path
