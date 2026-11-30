@@ -540,7 +540,7 @@ status_output (lines : list string) (heads bad : list (string * string))
 
 submission_message (fields : list string) : string :=
   append "sending " (Stdlib.Strings.String.concat " "
-    (map (fun f => if 60 <? slen f then append (take_str 60 f) "..." else f) fields)).
+    (map (fun f => if 60 <? slen f then append (take_text 60 f) "..." else f) fields)).
 
 (** One ordinary transaction first; a future-nonce fault runs only once,
     marks that fact before logging/signing, and sends offsets 4 through 603. *)
@@ -1041,7 +1041,7 @@ limit_next_backoff (backoff : float) : float :=
 
 limit_clamped_note : string := " [wait bounded to two hours; invalid wait ignored]".
 
-limit_reason_of (text : string) : string := take_str 300 text.
+limit_reason_of (text : string) : string := take_text 300 text.
 
 limit_log_text (backend minutes reason : string) : string :=
   append "LIMIT: " (append backend (append " says it has hit its limit, so its model calls are held for "
@@ -1052,7 +1052,7 @@ reply_no_json_text (text : string) : string :=
   let t := ocaml_trim (map_chars (fun c => let n := nat_of_ascii c in
                                    if (n =? 10) || (n =? 13) then " "%char else c) text) in
   if seq t "" then "the reply was empty"
-  else append "the reply had no JSON object: " (append (take_str 200 t) (if 200 <? slen t then "..." else "")).
+  else append "the reply had no JSON object: " (append (take_text 200 t) (if 200 <? slen t then "..." else "")).
 
 Inductive reply_outcome :=
 | ReplyHold (text : string)
@@ -1284,8 +1284,8 @@ grok_content (toks : list string) : option string :=
     output's first 300 bytes (None: the output isn't JSON) *)
 grok_reply_of (toks : option (list string)) (text : string) : option string * string :=
   match toks with
-  | Some t => (grok_content t, append "grok: " (take_str 300 text))
-  | None => (None, append "grok: " (take_str 300 text))
+  | Some t => (grok_content t, append "grok: " (take_text 300 text))
+  | None => (None, append "grok: " (take_text 300 text))
   end.
 
 (** Scan the provider envelope before the recursive JSON parser. Content
@@ -1334,7 +1334,7 @@ job_wait_status (codes : list string) (tag raw : string) : option job_status :=
 
 (** The same final 3000 bytes as the old process failure report. *)
 job_failure_tail (out : string) : string :=
-  if 3000 <? slen out then append "..." (substr out (slen out - 3000) 3000) else out.
+  if 3000 <? slen out then append "..." (tail_text 3000 out) else out.
 
 job_failure_reason (status : job_status) (timeout : option string) (flooded : bool) (max_mb : string) : string :=
   if flooded then append "it printed more than " (append max_mb " MB, so the node stopped it")
@@ -2242,7 +2242,7 @@ ci_trim (s : string) : string :=
 ci_tail (t : string) : string :=
   let one := ci_trim (replace_all (replace_all t newline " ") (SCons (ascii_of_nat 13) SNil) " ") in
   let n := slen one in
-  append "CI failed: " (if 400 <? n then append "..." (substr one (n - 400) 400) else one).
+  append "CI failed: " (if 400 <? n then append "..." (tail_text 400 one) else one).
 
 (** passed, why, and the stage ("" passed, "node" this node's, "ci" the bid's) *)
 ci_outcome (t : string) (sandbox : bool) (memory : string) : bool * (string * string) :=

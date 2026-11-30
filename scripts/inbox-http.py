@@ -27,8 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def read(path, default=''):
+    # A request file with stray bytes (text cut inside a UTF-8 character)
+    # must not fail the whole request: replace them and serve the rest.
     try:
-        with open(path) as f:
+        with open(path, encoding='utf-8', errors='replace') as f:
             return f.read()
     except OSError:
         return default

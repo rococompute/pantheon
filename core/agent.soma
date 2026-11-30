@@ -322,8 +322,8 @@ on_answer (a m : obj) (data kv : list string) : obj :=
       let repo := match task_by m (num t) with Some tk => trepo tk | None => "" end in
       let info := leader_json_object [("task", t), ("selected_bid", kv_at kv "merge"),
         ("done", kv_at kv "done"), ("close", kv_at kv "close"),
-        ("handoff", take_str 1200 (redact (kv_at kv "handoff"))),
-        ("rejections", take_str 1800 (redact (nio_json_strings kv)))] in
+        ("handoff", take_text 1200 (redact (kv_at kv "handoff"))),
+        ("rejections", take_text 1800 (redact (nio_json_strings kv)))] in
       let head := match kv_at kv "_journal_base" with "" => get_or "" repo (repos m) | h => h end in
       let origin := match kv_at kv "_journal_origin" with "" => append "pick/task/" t | o => o end in
       let a := journal_note a m "review" repo (kv_at kv "merge") head "" ""
@@ -656,8 +656,8 @@ answered (a m : obj) (id : string) (kv : list string) : obj * list (list string)
         | Some tk => journal_note a m (if seq (kv_at kv "ok") "true" then "check-pass" else "check-fail")
             (trepo tk) "0" head (kv_at kv "tree") (kv_at kv "commit") (kv_at kv "context") origin
             (leader_json_object [("task", t), ("base_commit", kv_at kv "base_commit"),
-              ("result", kv_at kv "ok"), ("reason", take_str 700 (redact (kv_at kv "why"))),
-              ("output", take_str 2000 (kv_at kv "details"))])
+              ("result", kv_at kv "ok"), ("reason", take_text 700 (redact (kv_at kv "why"))),
+              ("output", take_text 2000 (kv_at kv "details"))])
         | None => a
         end
     | Some (kind :: b :: _ :: head :: origin :: more) =>
@@ -667,10 +667,10 @@ answered (a m : obj) (id : string) (kv : list string) : obj * list (list string)
         journal_note a m (if seq (kv_at kv "ok") "true" then "check-pass" else "check-fail")
             repo b head (kv_at kv "tree") (kv_at kv "commit") (kv_at kv "context") origin
             (leader_json_object [("result", kv_at kv "ok"), ("stage", kv_at kv "stage"),
-              ("base_commit", kv_at kv "base_commit"), ("reason", take_str 700 (redact (kv_at kv "why"))),
+              ("base_commit", kv_at kv "base_commit"), ("reason", take_text 700 (redact (kv_at kv "why"))),
               ("reused_local_check", kv_at kv "reused"),
               ("verified_request", kv_at kv "verified_request"), ("check_key", kv_at kv "check_key"),
-              ("output", take_str 2000 (kv_at kv "details"))])
+              ("output", take_text 2000 (kv_at kv "details"))])
       else a
     | _ => a
     end in

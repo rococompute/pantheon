@@ -144,6 +144,40 @@ Example numbers : digits "120" 0 = 120 /\ short_digits "123" 3 = true /\ short_d
   /\ short_digits "" 0 = true /\ hexnum "ff0" 2 0 = 255 /\ nth_char 1 "ab" = 98 /\ nth_char 5 "ab" = 256.
 Proof. repeat split; computed. Qed.
 
+(** "ab—c": the em dash is the three bytes E2 80 94 at offsets 2-4 *)
+Example text_cuts_keep_characters :
+  let dash := SCons (ascii_of_nat 226) (SCons (ascii_of_nat 128) (SCons (ascii_of_nat 148) SNil)) in
+  let t := append "ab" (append dash "c") in
+  take_text 3 t = "ab" /\ take_text 4 t = "ab" /\ take_text 5 t = append "ab" dash
+  /\ tail_text 3 t = "c" /\ tail_text 2 t = "c" /\ tail_text 4 t = append dash "c"
+  /\ take_text 2 "abc" = "ab" /\ tail_text 2 "abc" = "bc" /\ take_text 9 "abc" = "abc".
+Proof. repeat split; computed. Qed.
+
+Lemma char_start_back_le : forall fuel s k, char_start_back fuel s k <= k.
+Proof.
+  induction fuel as [|f IH]; intros s k; destruct k as [|k']; cbn; try lia.
+  destruct (char_at s (S k')) as [c|]; [destruct (continuation_byte c)|]; try lia.
+  specialize (IH s k'). lia.
+Qed.
+
+Lemma substring_length_le : forall s i m,
+  Stdlib.Strings.String.length (Stdlib.Strings.String.substring i m s) <= m.
+Proof.
+  induction s as [|c s IH]; intros i m; destruct i, m; cbn; try lia.
+  all: try (specialize (IH 0 m); lia).
+  all: apply IH.
+Qed.
+
+Theorem take_text_is_bounded : forall n s, slen (take_text n s) <= n.
+Proof.
+  intros n s. unfold take_text.
+  destruct (slen s <=? n) eqn:Short.
+  - apply Nat.leb_le in Short. exact Short.
+  - unfold take_str, substr, slen.
+    pose proof (substring_length_le s 0 (char_start_back 3 s n)).
+    pose proof (char_start_back_le 3 s n). lia.
+Qed.
+
 Example plan_lines : is_date_line "2026-11-09" = true /\ is_date_line "2026-11-0" = false
   /\ truncate_line "abc" = "abc"
   /\ plan_line_start "abc..." = "abc" /\ plan_line_start " abc " = "abc"

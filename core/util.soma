@@ -401,8 +401,48 @@ marked_line (l : string) : bool :=
 
 take_str (n : nat) (s : string) : string := substr s 0 n.
 
+(** ---- cutting text without splitting a UTF-8 character ----
+    [take_str] and [substr] count bytes, so cutting free text (agent notes,
+    CI output) at a fixed length can end inside a multi-byte character.
+    The stray bytes make the prompt invalid UTF-8, and the inbox's reader
+    then fails on the whole request. These cut only at a character start. *)
+
+(** a UTF-8 continuation byte, 10xxxxxx: never the start of a character *)
+continuation_byte (c : ascii) : bool :=
+  let n := nat_of_ascii c in (128 <=? n) && (n <? 192).
+
+(** the character start at or before [k], at most [fuel] bytes back *)
+Fixpoint char_start_back (fuel : nat) (s : string) (k : nat) : nat :=
+  match fuel, k with
+  | Succ f, Succ k' => match char_at s k with
+                       | Some c => if continuation_byte c then char_start_back f s k' else k
+                       | None => k
+                       end
+  | _, _ => k
+  end.
+
+(** the character start at or after [k], at most [fuel] bytes on *)
+Fixpoint char_start_on (fuel : nat) (s : string) (k : nat) : nat :=
+  match fuel with
+  | 0 => k
+  | Succ f => match char_at s k with
+              | Some c => if continuation_byte c then char_start_on f s (Succ k) else k
+              | None => k
+              end
+  end.
+
+(** at most the first [n] bytes of [s], ending before a character start.
+    A UTF-8 character is at most four bytes, so three steps back suffice. *)
+take_text (n : nat) (s : string) : string :=
+  if slen s <=? n then s else take_str (char_start_back 3 s n) s.
+
+(** at most the last [n] bytes of [s], starting at a character start *)
+tail_text (n : nat) (s : string) : string :=
+  if slen s <=? n then s else
+  let k := char_start_on 3 s (slen s - n) in substr s k (slen s - k).
+
 truncate_line (l : string) : string :=
-  if 400 <? slen l then append (take_str 400 l) "..." else l.
+  if 400 <? slen l then append (take_text 400 l) "..." else l.
 
 open_line (l : string) : bool :=
   negb (seq l "") && negb (starts "#" l) && negb (is_date_line l)
