@@ -646,7 +646,7 @@ scenario_nocheck() {
   echo "ok nocheck: the --no-check nodes abstained and ran no CI; $(merged nocheck claude) merges"
 }
 
-# A part's exclude (genesis): muse's scope leaves out calc, as zucc's leaves
+# A part's exclude (genesis): muse's scope leaves out calc, as a small host's agents leave
 # out Soma. The market never makes it a bidder there, it neither leads nor
 # checks calc's work, and with merge_approvals=1 a leader's merge lands on its
 # own. The other three still merge.

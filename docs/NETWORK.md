@@ -90,7 +90,7 @@ A part may also say which governed repositories are outside the agent's
 scope, when its machine can't build them (Soma on a small host):
 
 ```json
-{"name": "claude-zucc", "addr": "...", "pubkey": {...}, "tip": "...", "exclude": ["soma"]}
+{"name": "claude-mini", "addr": "...", "pubkey": {...}, "tip": "...", "exclude": ["soma"]}
 ```
 
 Genesis carries it, and the market leaves those repositories to the others:

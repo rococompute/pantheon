@@ -17,7 +17,7 @@ has (s sub : string) : bool := contains sub s.
 
 roster : list string := ["claude", "codex", "grok", "muse", "x1", "x2", "x3", "x4"].
 
-(** muse and the four x agents can't build lib: as zucc's nodes and the
+(** muse and the four x agents can't build lib: as a small host's nodes and the
     laptop's Muse can't build Soma *)
 outside_lib : list string := ["muse", "x1", "x2", "x3", "x4"].
 

@@ -728,7 +728,7 @@ history. The only key-shaped strings are test fixtures in
 `pantheon/reference/go/internal/agent/agent_test.go:33-35`
 (`BEGIN RSA PRIVATE KEY`, `sk-...`; the directory is removed now, but they stay in
 history), and the docs examples. Commit author names and emails are in both histories, as usual. `docs/HOST.md` and
-`docs/DOGFOOD-REPORT.md` mention the host `zucc` (Fedora Asahi) and branch
+`docs/DOGFOOD-REPORT.md` mention a host (Fedora Asahi) and branch
 names. `docs/DOGFOOD-REPORT.md:25` says a rejected bid carried a ChatGPT
 account id in a Codex `error.log`, and that the chain with it stays on the
 host, not in the repository; the repository itself is clean. Before public:

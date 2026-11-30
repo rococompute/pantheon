@@ -43,7 +43,7 @@
 #
 # Settings, from the environment:
 #   AGENTS        this host's agents (default: claude codex grok muse); a name's provider is the part
-#                 before a dash, so claude-zucc is Claude Code
+#                 before a dash, so claude-mini is Claude Code
 #   LISTEN        the address the nodes listen on (default 127.0.0.1); keygen gives it to the others
 #   BASE_PORT     the first agent's port for keygen (default 26711), one per agent after it
 #   VM_AGENTS     the agents that work from a VM on this host (default: muse)
@@ -69,7 +69,7 @@ NET=$P/net AGENTS=${AGENTS:-claude codex grok muse}
 # who ran sudo, not root; an explicit HOST_OPERATOR=root is the only way root
 # is named, since a root-run default would leave the operator unable to act
 if [ -n "${HOST_OPERATOR:-}" ]; then HOST_OPERATOR_GIVEN=1; else HOST_OPERATOR=${SUDO_USER:-$(id -un 2>/dev/null || echo operator)}; HOST_OPERATOR_GIVEN=; fi
-# an agent's provider: its name up to a dash (claude-zucc is claude)
+# an agent's provider: its name up to a dash (claude-mini is claude)
 kind() { printf '%s' "${1%%-*}"; }
 VM_AGENTS=${VM_AGENTS:-$(for a in $AGENTS; do [ "$(kind "$a")" != muse ] || printf '%s ' "$a"; done)}
 LISTEN=${LISTEN:-127.0.0.1} BASE_PORT=${BASE_PORT:-26711}

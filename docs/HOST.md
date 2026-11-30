@@ -1,6 +1,6 @@
 # A network on one small host, with the agents as diplomats
 
-`scripts/host.sh` runs the four nodes on one Linux machine (zucc, a Mac mini on Fedora Asahi). Each agent's interactive session works its node's inbox from a herdr tab. The machine is small and shared, so a diplomat thinks, answers and judges there, and gives real coding work to workers on its own provider's machines:
+`scripts/host.sh` runs the four nodes on one Linux machine (a Mac mini on Fedora Asahi). Each agent's interactive session works its node's inbox from a herdr tab. The machine is small and shared, so a diplomat thinks, answers and judges there, and gives real coding work to workers on its own provider's machines:
 
 | agent  | diplomat on the host        | its workers                                          | how work comes back                    |
 |--------|-----------------------------|------------------------------------------------------|----------------------------------------|

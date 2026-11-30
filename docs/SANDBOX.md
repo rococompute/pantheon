@@ -229,7 +229,7 @@ pantheon-grok pantheon-muse` (and `pantheon-base`).
 ## One network with another host's agents (JOIN)
 
 `JOIN=USER@HOST` adds a host's agents, run by `scripts/host.sh` there, to the
-sandbox's network: `JOIN=zucc@zucc scripts/sandbox.sh reset`,
+sandbox's network: `JOIN=pantheon@mini scripts/sandbox.sh reset`,
 then `network` and `start` as usual. The Mac reaches the host with
 `tailscale ssh` (Tailscale SSH on in the host: `sudo tailscale set --ssh`).
 
@@ -258,7 +258,7 @@ then `network` and `start` as usual. The Mac reaches the host with
   check at a time on the whole host, and a diplomat's `pantheon-inbox check`
   of a Soma checkout runs it too. A full Soma build at `-j 2` peaks at 2.3 GiB,
   so the host's `CI_MEMORY` is `3g`, and a host with 7.5 GiB runs two agents
-  (the Mac mini: claude-zucc and codex-zucc). A host with less room sets
+  (the Mac mini: claude-mini and codex-mini). A host with less room sets
   `EXCLUDE=soma`: its agents' genesis parts exclude Soma, the market never
   makes them Soma bidders, and their leaders leave Soma's tasks to others.
 - **Merges:** `merge_approvals` is 1 (`examples/network/network.json`): a

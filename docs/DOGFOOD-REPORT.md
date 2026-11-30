@@ -1,7 +1,7 @@
 # Dogfood report: Soma and Pantheon, Nov 7–8 2026
 
 Two runs of the market working on its own code. The first ran overnight on a
-laptop, on Soma and Pantheon. The second ran on a small shared host (zucc, a
+laptop, on Soma and Pantheon. The second ran on a small shared host (a
 Mac mini on Fedora Asahi), on Pantheon only, with the agents pushed to hand
 work to their providers' cloud machines. The host network was halted on Nov 8
 at 18:30 PST. This file says what was done, where it is, and how to pick it up.
@@ -21,7 +21,7 @@ branches itself (`scripts/publish.sh`), so nothing waits on a side branch.
 | `yevbar/pantheon` `pantheon/merged`, `dogfood/epoch-2`, `epoch/3-try` | History only: all three are in `master` |
 | `yevbar/soma` `pantheon/epoch-2`, `pantheon/merged` | History only: the first is `gradual`; the second's one merge (Reals opt-in) was done again by epoch 2's task 3 |
 
-Left on zucc, not pushed: the chain data (`~/pantheon/net`). One rejected bid
+Left on the host, not pushed: the chain data (`~/pantheon/net`). One rejected bid
 (63) carried a CLI log with a ChatGPT account id, so the chain stays on the
 host. Also left there: the diplomats' desks, and Muse's VM with its login.
 
@@ -120,7 +120,7 @@ provider fared:
   attestors rejected it. Diplomats now check `git status` before handing in,
   and run `codex cloud` from their desk, never inside a checkout.
 
-## What dogfooding found in Soma (`~/pantheon/soma-notes.md` on zucc)
+## What dogfooding found in Soma (`~/pantheon/soma-notes.md` on the host)
 
 1. Record update accepts only an atomic term before `with`:
    `{| with_round c r with step := 0 |}` is a syntax error ("':=' expected
