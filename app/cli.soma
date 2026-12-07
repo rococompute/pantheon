@@ -1231,7 +1231,7 @@ Choose participants with integrations/standalone/pantheon-standalone init --agen
   pantheon genesis HOME NETWORK                         once all parts are in (at least 1)
 
   pantheon node HOME [--backend B] [--behavior honest|deny|silent] [--goal FILE] [--deny PATH] [--listen HOST]
-                     [--ci CMD] [--ci-repo NAME CMD] [--ci-image IMAGE | --ci-sandbox PROGRAM] [--ci-memory 8g] [--bid-window N] [--perspective TEXT] [--max-llm-calls N] [--allow-closed-plan]
+                     [--ci CMD] [--ci-repo NAME CMD] [--ci-image IMAGE | --ci-sandbox PROGRAM] [--ci-memory 8g] [--bid-window N] [--perspective TEXT] [--max-llm-calls N|unlimited] [--allow-closed-plan]
   pantheon status HOME [--json]    JSON is a bounded market snapshot (last 20 bids)
   pantheon tx HOME post REPO ""spec"" [CONTEXT-PATH...]   (or any market transaction's fields)
   pantheon edits CHECKOUT [--title TITLE] [NOTE]
@@ -1292,6 +1292,7 @@ Fixpoint node_flags (args : list string) (set : list (string * string)) (events 
      the read-only CHECKOUT, with no network, within MEMORY
      (deploy/host/ci-sandbox) *)
   | "--ci-sandbox" :: p :: r => node_flags r (put "ci_sandbox" p set) events ci_repo no_check
+  | "--max-llm-calls" :: "unlimited" :: r => node_flags r (put "max_calls" "unlimited" set) events ci_repo no_check
   | "--max-llm-calls" :: n :: r =>
       match num_opt n with
       | Some k => node_flags r (put "max_calls" (show k) set) events ci_repo no_check

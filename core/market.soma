@@ -1120,6 +1120,7 @@ status_bid_json (m : obj) (b : bid) : string :=
 market_status_json (m : obj) : string :=
   let header := [("schema", nio_json_string "pantheon-status-1"), ("scope", nio_json_string "market"),
                  ("mode", nio_json_string (market_mode m)), ("validators", show (length (roster_now m))),
+                 ("finished", status_bool (finished m)),
                  ("height", show (mheight m)), ("term", show (term m)), ("version", show (version m))] ++
                 status_name_fields "chain_id" (getf m "chain" : string) in
   let text := status_object (header ++ status_name_fields "leader" (leader m) ++

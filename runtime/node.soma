@@ -752,7 +752,7 @@ Inductive llm_gate := LlmOverBudget | LlmHeld | LlmAsk.
 
 (** [calls] already counts this call: the budget is [max] calls in all. *)
 llm_gate_of (calls max : string) (now until : float) : llm_gate :=
-  if num max <? num calls then LlmOverBudget
+  if negb (seq max "unlimited") && (num max <? num calls) then LlmOverBudget
   else if PrimFloat.ltb now until then LlmHeld
   else LlmAsk.
 

@@ -569,12 +569,14 @@ Example llm_gate_budget_then_a_strict_limit :
   llm_gate_of "101" "100" 0%float 50%float = LlmOverBudget /\
   llm_gate_of "100" "100" 5%float 10%float = LlmHeld /\
   llm_gate_of "100" "100" 10%float 10%float = LlmAsk /\
-  llm_gate_of "1" "0" 0%float 0%float = LlmOverBudget.
+  llm_gate_of "1" "0" 0%float 0%float = LlmOverBudget /\
+  llm_gate_of "101" "unlimited" 0%float 50%float = LlmHeld /\
+  llm_gate_of "101" "unlimited" 50%float 50%float = LlmAsk.
 Proof. repeat split; computed. Qed.
 
 Theorem llm_over_budget_whatever_the_limit : forall calls max now until,
-  (num max <? num calls) = true -> llm_gate_of calls max now until = LlmOverBudget.
-Proof. intros calls max now until H. unfold llm_gate_of. rewrite H. reflexivity. Qed.
+  seq max "unlimited" = false -> (num max <? num calls) = true -> llm_gate_of calls max now until = LlmOverBudget.
+Proof. intros calls max now until Hmax H. unfold llm_gate_of. rewrite Hmax, H. reflexivity. Qed.
 
 Example llm_log_lines :
   llm_budget_text "100" = "model call budget of 100 used up: restart with a higher --max-llm-calls" /\

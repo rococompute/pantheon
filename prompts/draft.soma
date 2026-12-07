@@ -90,7 +90,7 @@ draft_constraints : string := prompt_text [
 
 draft_context_and_completion : string := prompt_text [
   "The leader marks .plan done only when the whole item is implemented. Name .plan and the ",
-  "relevant existing files as context (up to 8). If no plan item remains and the goal is met, ",
+  "up to 8 existing files in the named repository as context, using repository-relative paths. If no plan item remains and the goal is met, ",
   "give null. Repositories:"
 ].
 

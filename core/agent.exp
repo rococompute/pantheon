@@ -197,3 +197,11 @@ Example negative_attestation_retains_the_model_reason :
     ["attest", "7", "yes", "tree", "checked behavior"] /\
   attestation_fields "7" false "" "" = ["attest", "7", "no"].
 Proof. repeat split; computed. Qed.
+
+Example draft_posts_with_only_repository_context :
+  draft_context_paths
+    ["task", "Implement TODO", "repo", "project",
+     "context.0", "GOAL.md", "context.1", "/opt/soma-builder/AGENTS.md",
+     "context.2", "main.soma"] =
+    ["GOAL.md", "main.soma"].
+Proof. computed. Qed.
