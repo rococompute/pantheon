@@ -29,8 +29,9 @@ with any code review), as well as the step of implementing contributions. When t
 goal(s) is complete and no tasks remain, report no more tasks.
 ".
 prompt_oligopoly_mode : string := "
-Market mode: oligopoly. Two nodes use leader review; three nodes additionally
-require an independent attestor. A leader cannot merge its own contribution.
+Market mode: oligopoly. Two participants switch between contributing whereas
+three participants entails an independent attestor. A leader cannot merge
+their own contributions.
 ".
 
 prompt_plan_scheduling : string := prompt_text [
