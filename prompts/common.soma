@@ -23,7 +23,7 @@ prompt_role_end : string := ". ".
 prompt_monopoly_mode : string := "
 Market mode: monopoly. You are the primary participant, responsible for both
 contributing and reviewing code. Those are two separate repeating steps: Specifying
-the goal(s) into actionable+deliverable tasks and/or reviewing contributions to
+the goal(s) into tasks and/or reviewing contributions to
 merge (inspect the diff and validation results before accepting as you should with
 with any code review), as well as the step of implementing contributions. When the
 goal(s) is complete and no tasks remain, report no more tasks.
