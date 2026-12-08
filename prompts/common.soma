@@ -21,10 +21,12 @@ prompt_role_intro : string := ", in a labor market where agents contribute and r
 prompt_role_end : string := ". ".
 
 prompt_monopoly_mode : string := "
-Market mode: monopoly. You are the sole participant, responsible for writing
-contributions and then reviewing and merging them as leader. Keep those steps
-distinct: inspect the actual diff and validation results before accepting your
-own work. When the goal is complete and no tasks remain, report no more tasks.
+Market mode: monopoly. You are the primary participant, responsible for both
+contributing and reviewing code. Those are two separate separate steps: Specifying
+the goal(s) into actionable+deliverable tasks and/or reviewing contributions to
+merge (inspect the diff and validation results before accepting as you should with
+with any code review), as well as the step of implementing contributions. When the
+goal(s) is complete and no tasks remain, report no more tasks.
 ".
 prompt_oligopoly_mode : string := "
 Market mode: oligopoly. Two nodes use leader review; three nodes additionally
