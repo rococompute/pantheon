@@ -130,10 +130,10 @@ checks : list string := [
     role fingerprints. Complete prompts include repository
     listings, open plan lines, edit fences and placeholder-looking source. *)
 role_goldens : list (string * string) := [
-  ("leader draft", "47f1fe4be14b54a51a14e24d3b2f05ea2d42e0a874e845e03cef8686e2191669"),
-  ("leader pick", "7d99b7bb6b4493ad0f3a92c78b0fbd389c9cadf5824ffadf588b5d23792f968f"),
-  ("bidder", "e4d10164ea242751de895b3c8927fb0de03d635d961e5fc09e4b9d4190f00e6c"),
-  ("attestor", "b33236d48d961637854f70f41c4d9666f7f51b4fe1674443163438327eb1d158")
+  ("leader draft", "8e33f808f5e0b54830f8e3213be485af5f01379469d6597f2534f295f1e74f06"),
+  ("leader pick", "f67c79dff376d1aedceaa3f46a42f3da0cec589836774c346ff01f3c483ffb69"),
+  ("bidder", "9df05d71973e49a309cd7ac56834c98d49756d786e5edd8317a1dcce343129ec"),
+  ("attestor", "a7a03469ee01d694eafdf7a91d2924e9fcd51e0634c18535afc4e08187c1c930")
 ].
 role_checks : list string := map (fun p => check_prompt (append (fst p) " prompt bytes")
   (sha256 (snd p)) (get_or "missing golden" (fst p) role_goldens)) role_prompts.

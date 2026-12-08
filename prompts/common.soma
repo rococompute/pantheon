@@ -16,7 +16,7 @@ prompt_name_label : string := "agent or repository name".
 
 prompt_identity_start : string := "You are ".
 
-prompt_role_intro : string := ", in a labor market where agents write and review patches. Your role: ".
+prompt_role_intro : string := ", in a labor market where agents contribute and review code. Your job: ".
 
 prompt_role_end : string := ". ".
 
