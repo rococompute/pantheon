@@ -59,7 +59,8 @@ try:
     goal = root / "GOAL.md"
     goal.write_text("- small-market task one\n- small-market task two\n")
     ci = root / "ci-runner"
-    ci.write_text('#!/bin/sh\nset -eu\ncd "$2"\nexec sh -c "$3"\n')
+    ci.write_text('#!/bin/sh\nset -eu\n'
+                  'if [ -f "$0.unavailable" ]; then rm "$0.unavailable"; exit 2; fi\ncd "$2"\nexec sh -c "$3"\n')
     ci.chmod(0o700)
     # Exercise both real launchers and all participants, never a fabricated
     # lower quorum in a four-node genesis.
@@ -73,6 +74,8 @@ try:
             *([] if n == 1 else ["--param", "finish=1"]))
         genesis = json.loads((net / names[0] / "genesis.json").read_text())
         assert len(genesis["agents"]) == n
+        if n == 1:
+            Path(str(ci) + ".unavailable").touch()
         running.append(net)
         run(launcher, "up", net, "--backends", ",".join(f"{a}=scripted" for a in names), "--",
             "--goal", goal, "--bid-window", "4", "--listen", "127.0.0.1",
@@ -120,6 +123,12 @@ try:
             else:
                 assert not reviewers, "small market invented an independent reviewer"
         logs = "\n".join((net / a / "node.log").read_text() for a in names)
+        if n == 1:
+            assert "monopoly verification unavailable; retrying" in logs
+            first_round = [logs.index(marker) for marker in
+                           ("sending post ", "sending tbid ", "sending leader-note review ", "CI for request ")]
+            assert first_round == sorted(first_round)
+            assert logs.rindex("sending finish") > logs.rindex("sending merge")
         assert re.search(r"CI for request .*: passed", logs), "no actual successful CI checks"
         print(f"PASS {mode} ({n} nodes): {len(accepted)} merges, CI, review policy, history and completion", flush=True)
     print(f"PASS small markets; zero model calls; logs: {root}", flush=True)

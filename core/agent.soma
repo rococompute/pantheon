@@ -57,6 +57,7 @@ new_agent (me : string) : obj :=
    ("reqs", ([] : list (string * list string)) : Any), ("nreq", 0 : Any), ("bid_window", 30 : Any),
    ("req_contexts", ([] : list (string * list string)) : Any),
    ("done_marks", ([] : list (string * string)) : Any), ("close_marks", ([] : list (string * string)) : Any),
+   ("merge_retries", ([] : list (string * nat)) : Any),
    ("merge_seen", ([] : list (string * nat)) : Any),
    ("plan_lines", ([] : list (string * string)) : Any),
    (* the leader's title for each bid it picked to merge, sent with the merge *)
@@ -488,7 +489,7 @@ lead (a m : obj) : obj * list (list string) :=
   let posting tx := match tx with "post" :: _ => true | _ => false end in
   let drafting := existsb (fun r => match snd r with "draft" :: _ => true | _ => false end) (reqs a)
                   || existsb posting (queue a) || posting (inflight_tx a) in
-  if negb drafting && (length (open_tasks m) <? param m "max_open_tasks") && negb (length (goal a) =? 0) && negb (length (my_repos a m) =? 0) then
+  if negb drafting && (negb (monopoly m) || (length (open_tasks m) =? 0)) && (length (open_tasks m) <? param m "max_open_tasks") && negb (length (goal a) =? 0) && negb (length (my_repos a m) =? 0) then
     with_retry st m (append "draft." (append (show (term m)) (append "." (append (show (length (tasks m))) (append "." (show (length (open_tasks m)))))))) ["draft"] (draft_prompt (fst st) m) []
   else st.
 
@@ -622,8 +623,15 @@ flush (a m : obj) : obj * list (list string) :=
 tick (a m : obj) : obj * list (list string) :=
   let (a, o1) := reveal_duty a m in
   let (a, o2) := lead a m in
-  let (a, o3) := bid_duty a m in
+  (* A monopoly hands the implementation role back only after leader work settles. *)
+  let busy := negb (length (reqs a) =? 0) || negb (length (queue a) =? 0)
+              || negb (inflight a =? 0) || negb (pending_bid_id m =? 0) in
+  let (a, o3) := if monopoly m && busy then (a, []) else bid_duty a m in
   let (a, o4) := attest_duty a m in
+  let retries : list (string * nat) := getf a "merge_retries" in
+  let due := filter (fun r => snd r <=? mheight m) retries in
+  let a := fold_left (fun a r => enqueue a ["merge", fst r]) due
+    (setf a "merge_retries" (filter (fun r => mheight m <? snd r) retries)) in
   let (a, o5) := flush a m in
   (a, o1 ++ o2 ++ o3 ++ o4 ++ o5).
 
@@ -709,7 +717,11 @@ answered (a m : obj) (id : string) (kv : list string) : obj * list (list string)
       then flush a m else
       (* the head the check ran on; none recorded is taken as the head *)
       let on := match rest with _ :: o :: _ => o | _ => "" end in
-      if seq (kv_at kv "ok") "error" then abstain a kv
+      if monopoly m && (seq (kv_at kv "ok") "error" || seq (kv_at kv "stage") "node") then
+        let retries : list (string * nat) := getf a "merge_retries" in
+        (setf a "merge_retries" (put b (mheight m + 60) retries),
+         [["log", append "monopoly verification unavailable; retrying in 60 blocks: " (kv_at kv "why")]])
+      else if seq (kv_at kv "ok") "error" then abstain a kv
       (* a merge landed while the check ran (bid 68 of the joint network's
          first night): whatever it said, it said it of the old head, so the
          bid is checked again on the head *)
